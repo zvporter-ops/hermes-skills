@@ -1,0 +1,59 @@
+goal_id: vp-inbox-digest-001
+name: VP Inbox Daily Digest
+description: Read inbox via himalaya, classify into route buckets, build a short digest, surface only items needing action or reference, deliver to Telegram.
+
+persona:
+  profile: fox
+  soul_anchor: ~/.hermes/profiles/fox/SOUL.md
+  memory_scope: profile
+
+pipeline:
+  id: vault-6-stage
+  module: universal_loop.pipelines.vault_6_stage
+  config:
+    stages:
+      - capture
+      - classify
+      - route
+      - process
+      - human_gate
+      - execute
+
+connectors:
+  required: [ imap, telegram, filesystem ]
+  forbidden: [ public_outbound_posting ]
+  env: [ HIMALAYA_CONFIG ]
+
+input:
+  source: cron
+  params:
+    schedule: "0 12 * * *"
+    since: "-24h"
+    mailbox: INBOX
+  files: []
+
+state:
+  path: ~/.hermes/loop-state/vp-inbox-digest-001.jsonl
+  checkpoint_every: 10
+  retain: 5
+
+runtime:
+  max_iterations: 3
+  retry:
+    max: 2
+    backoff: 2
+    on: [ transient_api_error ]
+    not_on: [ human_gate_rejected ]
+  subagents: true
+  parallel: 2
+  permissions: [ read, network ]
+
+human_gate:
+  required: true
+  approval_channel: telegram
+  auto_approve_after: 0h
+
+completion:
+  success_condition: deliverable_path exists
+  deliver_to: telegram
+  output_artifact: ~/vault/outbox/VP_Inbox_Digest_<date>.md

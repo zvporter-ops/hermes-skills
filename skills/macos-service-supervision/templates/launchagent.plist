@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Replace every __PLACEHOLDER__. Keep argv paths ABSOLUTE: launchd has no user PATH. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>__LABEL__</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__ABSOLUTE_BIN__</string>
+    <string>__ABSOLUTE_ENTRY__</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__ABSOLUTE_WORKDIR__</string>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>__ABSOLUTE_LOGDIR__/__NAME__.log</string>
+  <key>StandardErrorPath</key>
+  <string>__ABSOLUTE_LOGDIR__/__NAME__.err</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+</dict>
+</plist>
