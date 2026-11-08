@@ -83,6 +83,14 @@ python3 scripts/check_skills.py     # every skill must have a name, description,
 CI runs the same check on every push (`.github/workflows/ci.yml`). It caught a skill whose frontmatter was
 never closed — the entire file was YAML, so the body was empty and the skill would load with no procedure.
 
+## Related
+
+- [`hermes-ops`](https://github.com/YOUR_USER/hermes-ops) — dependency-free scripts that several of these skills
+  describe
+- [`transcript-forge`](https://github.com/YOUR_USER/transcript-forge) — the pipeline behind
+  `transcript-analysis-pipeline`
+- [`cgp`](https://github.com/YOUR_USER/cgp) — the implementation behind `confidence-gated-pipeline`
+
 ## License
 
 MIT for the skill text in this repository. See `LICENSE`.
