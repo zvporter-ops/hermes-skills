@@ -74,6 +74,15 @@ Third-party skills installed from the community are **not** redistributed in thi
 provider, progressive-skill, tool-slimmer, ponytail, superpowers, and the Home Assistant plugin are other
 people's work and belong in their own repositories. See `ATTRIBUTION.md`.
 
+## Validate
+
+```bash
+python3 scripts/check_skills.py     # every skill must have a name, description, and a real body
+```
+
+CI runs the same check on every push (`.github/workflows/ci.yml`). It caught a skill whose frontmatter was
+never closed — the entire file was YAML, so the body was empty and the skill would load with no procedure.
+
 ## License
 
 MIT for the skill text in this repository. See `LICENSE`.
