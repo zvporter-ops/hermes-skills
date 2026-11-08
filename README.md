@@ -85,11 +85,11 @@ never closed — the entire file was YAML, so the body was empty and the skill w
 
 ## Related
 
-- [`hermes-ops`](https://github.com/YOUR_USER/hermes-ops) — dependency-free scripts that several of these skills
+- [`hermes-ops`](https://github.com/zvporter-ops/hermes-ops) — dependency-free scripts that several of these skills
   describe
-- [`transcript-forge`](https://github.com/YOUR_USER/transcript-forge) — the pipeline behind
+- [`transcript-forge`](https://github.com/zvporter-ops/transcript-forge) — the pipeline behind
   `transcript-analysis-pipeline`
-- [`cgp`](https://github.com/YOUR_USER/cgp) — the implementation behind `confidence-gated-pipeline`
+- [`cgp`](https://github.com/zvporter-ops/cgp) — the implementation behind `confidence-gated-pipeline`
 
 ## License
 
