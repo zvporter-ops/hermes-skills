@@ -1,20 +1,20 @@
 ---
 name: spark-model-operations
-description: Debug, verify, and troubleshoot model downloads and benchmark runs on the Spark server ($SPARK_HOST).
+description: Debug, verify, and troubleshoot model downloads and benchmark runs on the Spark server (100.106.18.71).
 ---
 
 # Remote Model Operations on Spark
 
-Debug, verify, and troubleshoot model downloads and benchmark runs on the Spark server ($SPARK_HOST).
+Debug, verify, and troubleshoot model downloads and benchmark runs on the Spark server (100.106.18.71).
 
 ## Environment
 
-- **Host:** Spark ($SPARK_HOST), user `$SPARK_USER`
+- **Host:** Spark (100.106.18.71), user `thefox`
 - **Primary brain (Oct 2026+):** TensorFold recipe repo cloned at `~/tensorfold-trial`; container `qwen38-flash-next-tf`, port 8888, model id `qwen3.8-flash-next`. The recipe pins one TensorFold engine version; newer engine ports can land on a NON-main branch (check `git branch -r` before concluding "no update").
 - **Legacy vLLM (superseded):** container `vllm-spark` on port 8000 (`vllm/vllm-openai:cu130-nightly`, Qwen3.6-35B-A3B-FP8); bake `vllm-spark-tf515:latest` (Hermes/Mellum experiments).
-- **HF cache:** bind-mounted `/home/$SPARK_USER/.cache/huggingface` → `/root/.cache/huggingface` inside container
+- **HF cache:** bind-mounted `/home/thefox/.cache/huggingface` → `/root/.cache/huggingface` inside container
 - **API key:** Spark `~/.config/vllm/api_key`; Hermes Mac `SPARK_VLLM_API_KEY` in `~/.hermes/.env`. Unauth 401 = normal/healthy.
-- **Boot persist:** crontab `@reboot /home/$SPARK_USER/spark-vllm/run-vllm.sh`; container `--restart unless-stopped`; log `/home/$SPARK_USER/spark-vllm/run.log`. Mac probe: `~/.hermes/scripts/spark-vllm-health.sh` (silent when ok).
+- **Boot persist:** crontab `@reboot /home/thefox/spark-vllm/run-vllm.sh`; container `--restart unless-stopped`; log `/home/thefox/spark-vllm/run.log`. Mac probe: `~/.hermes/scripts/spark-vllm-health.sh` (silent when ok).
 
 ## Post-reboot brain health (do this first)
 
@@ -31,13 +31,15 @@ When user says Spark restarted / "brain health" / "is the brain up":
 
 Full probe recipes: `references/post-reboot-brain-health.md`
 
+For "why is it queued" / "how many streams is this build" / dashboard slot numbers, the procedure lives in `dgx-spark-vllm-deploy` ("Reading live concurrency") — lanes come from `--parallel`, and queueing is KV-position admission, not lane admission.
+
 ## Recipe Repo + Engine Drift Audit
 
 When asked to "review the repo / engine, check for updates":
 
 1. Fetch and compare against the remote: `git -C ~/tensorfold-trial fetch --all`, then `git status -sb` and `git branch -r`. The local clone may be behind `origin/main` (fast-forward is safe for docs-only commits) or missing a branch that carries a whole new engine port with its own `docs/*.md` measurements. Read the `scripts/config.sh` diff, not commit titles.
 2. Compare the live container to what the repo assumes: `docker inspect <name> --format '{{.Config.Image}}'` vs `scripts/config.sh` defaults (`TF_VERSION`, `IMAGE`, `GHCR_IMAGE`). "Repo moved to engine vX, server runs vY" is the answer a drift audit must produce — not a bug to file.
-3. Never treat an earlier note/wiki that states a config value (restart policy, flags) as evidence — re-probe the live container. Notes outlive the state they describe.
+3. Never treat an earlier note/wiki that states a config value (restart policy, flags) as evidence — re-probe the live container. Notes outlive the state they describe. When comparing repo defaults to the live build, read `scripts/local.sh` as well as `scripts/config.sh`: `local.sh` is sourced AFTER `config.sh`, so a preset there silently wins and the live value can differ from the recipe default with no engine drift at all (a preset written for a desktop-on head keeps the window halved after the head goes headless). Quote the override as the reason, not the engine.
 4. Remote registry checks need a token before the listing: `curl -s "https://ghcr.io/token?service=registry.docker.io&scope=repository:<org>/<repo>:pull"` then `curl -H "Authorization: Bearer $TOK" https://ghcr.io/v2/<org>/<repo>/tags/list`. `/v2/.../tags/list` without the token returns 401 UNAUTHORIZED — that means "auth required", NOT "no images exist".
 5. HF model renames answer with a 307 redirect: call `curl -sL` on `/api/models/<org>/<name>` (without `-L` you receive redirect text, not JSON). The redirect target is the current org; compare its live `sha` against the local snapshot hash dir under `~/.cache/huggingface/hub/models--<org>--<name>/snapshots/` to tell whether the cached checkpoint is stale.
 
@@ -67,13 +69,13 @@ Full checklist + probe JSON bodies: `references/engine-swap-and-health-probes.md
 ## Checking Active Processes
 
 ```bash
-ssh $SPARK_USER@$SPARK_HOST "ps aux | grep -i 'model_bench\|benchmark' | grep -v grep"
-ssh $SPARK_USER@$SPARK_HOST "docker ps --filter 'status=running' --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'"
+ssh thefox@100.106.18.71 "ps aux | grep -i 'model_bench\|benchmark' | grep -v grep"
+ssh thefox@100.106.18.71 "docker ps --filter 'status=running' --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'"
 ```
 
 ## Checking Download Status
 
-Download logs live in `/home/$SPARK_USER/*.log`. Key files:
+Download logs live in `/home/thefox/*.log`. Key files:
 - `qwen3next_fp8_download.log` — Qwen3-Next-80B-A3B-Instruct-FP8
 - `llama33_download2.log` — Llama 3.3-70B-Instruct (authenticated)
 - `llama_download.log` / `llama33_download.log` — Llama gated attempts
@@ -86,16 +88,16 @@ A download log can say "DOWNLOADED" and report a size, but the cache may be empt
 
 ```bash
 # 1. Check log for completion marker
-ssh $SPARK_USER@$SPARK_HOST "grep 'DOWNLOADED' /home/$SPARK_USER/qwen3next_fp8_download.log"
+ssh thefox@100.106.18.71 "grep 'DOWNLOADED' /home/thefox/qwen3next_fp8_download.log"
 
 # 2. Verify blobs exist INSIDE docker (cache is bind-mounted into container)
-ssh $SPARK_USER@$SPARK_HOST "docker exec vllm-spark find /root/.cache/huggingface/hub/models--Qwen--Qwen3-Next-80B-A3B-Instruct-FP8 -type f | wc -l"
+ssh thefox@100.106.18.71 "docker exec vllm-spark find /root/.cache/huggingface/hub/models--Qwen--Qwen3-Next-80B-A3B-Instruct-FP8 -type f | wc -l"
 
 # 3. Check size
-ssh $SPARK_USER@$SPARK_HOST "docker exec vllm-spark du -sh /root/.cache/huggingface/hub/models--Qwen--Qwen3-Next-80B-A3B-Instruct-FP8/"
+ssh thefox@100.106.18.71 "docker exec vllm-spark du -sh /root/.cache/huggingface/hub/models--Qwen--Qwen3-Next-80B-A3B-Instruct-FP8/"
 
 # 4. Also check on HOST (some downloads may have written to host cache directly)
-ssh $SPARK_USER@$SPARK_HOST "ls -la /home/$SPARK_USER/.cache/huggingface/hub/models--*/ 2>/dev/null"
+ssh thefox@100.106.18.71 "ls -la /home/thefox/.cache/huggingface/hub/models--*/ 2>/dev/null"
 ```
 
 ## Common Failure Patterns
@@ -146,12 +148,12 @@ When reporting download status, always include:
 3. Cache size (`du -sh`)
 4. Docker container status (`docker ps`)
 5. Disk space on host (`df -h /`)
-6. For Qwen3-Next: `curl -H "Authorization: Bearer ..." http://$SPARK_HOST:8002/v1/models | grep -q 'Qwen/Qwen3-Next-80B-A3B-Instruct-FP8'` (confirms model is loaded and API is responsive)
-7. For health check: `curl -H "Authorization: Bearer ..." http://$SPARK_HOST:8002/v1/chat/completions -d '{"model":"Qwen/Qwen3-Next-80B-A3B-Instruct-FP8","messages":[{"role":"user","content":"BRAIN_OK"}],"max_tokens":8,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}' | grep -q 'BRAIN_OK'` (confirms inference works)
+6. For Qwen3-Next: `curl -H "Authorization: Bearer ..." http://100.106.18.71:8002/v1/models | grep -q 'Qwen/Qwen3-Next-80B-A3B-Instruct-FP8'` (confirms model is loaded and API is responsive)
+7. For health check: `curl -H "Authorization: Bearer ..." http://100.106.18.71:8002/v1/chat/completions -d '{"model":"Qwen/Qwen3-Next-80B-A3B-Instruct-FP8","messages":[{"role":"user","content":"BRAIN_OK"}],"max_tokens":8,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}' | grep -q 'BRAIN_OK'` (confirms inference works)
 
 ## Docker Cache Visibility Gotcha
 
-HF cache is bind-mounted from the host (`/home/$SPARK_USER/.cache/huggingface` → `/root/.cache/huggingface` inside container). **You cannot check the cache from the host filesystem alone** — the model blobs live inside the Docker image's layer + bind mount. Always verify using `docker exec` even when you can `ls /home/$SPARK_USER/.cache/` on the host. If the host path is empty but the container has files, the download wrote into the Docker layer.
+HF cache is bind-mounted from the host (`/home/thefox/.cache/huggingface` → `/root/.cache/huggingface` inside container). **You cannot check the cache from the host filesystem alone** — the model blobs live inside the Docker image's layer + bind mount. Always verify using `docker exec` even when you can `ls /home/thefox/.cache/` on the host. If the host path is empty but the container has files, the download wrote into the Docker layer.
 
 ## Mellum2 Download Script Failure Pattern (Jul 25)
 
@@ -181,7 +183,7 @@ Last HTTP activity was normal health checks and `GET /v1/models 200 OK`. **A cle
 | `hermes_download.log` | Nous Hermes 4.3-36B | ⏳ Partial (3/22, then stopped) | — | ❓ Unknown |
 | `setup_mellum2.log` | Mellum2-12B-A2.5B | ⚠️ Downloaded (fallback succeeded), serve failed | 23 GB | ✅ Yes |
 
-When checking download status, scan ALL files in `/home/$SPARK_USER/*.log` sorted by mtime — partial downloads (interrupted mid-way, e.g. `1/53` or `3/22`) are common and look like they failed but may have partial cache. Always distinguish:
+When checking download status, scan ALL files in `/home/thefox/*.log` sorted by mtime — partial downloads (interrupted mid-way, e.g. `1/53` or `3/22`) are common and look like they failed but may have partial cache. Always distinguish:
 - **Complete**: all files fetched, success marker present
 - **Partial**: interrupted mid-download, may have some cached blobs
 - **Failed**: clear error (403, network, auth)

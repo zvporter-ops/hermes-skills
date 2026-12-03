@@ -58,11 +58,7 @@ Pitfalls (verified 2026-10-07):
 - '50% reduction' expectation only applies to never-migrated FTS layouts. A compact-layout DB with 254MB of message content across 5.8k sessions reclaims ~20MB + WAL collapse (~815MB WAL -> 67MB). Real space recovery requires `hermes sessions prune --older-than` (deletes history — user decision, never unilateral).
 - Back up state.db+wal+shm to ~/.hermes/backups/<date>/ before --force, then `PRAGMA integrity_check` = ok afterwards.
 
-**Step 4 — Restart gateway:**
-```bash
-hermes gateway run --replace &
-```
-Verify it starts: `ps aux | grep hermes.*gateway | grep -v grep`
+**Step 4 — Restart the gateway from OUTSIDE it.** An agent-issued `hermes gateway restart` or `hermes gateway run --replace` is refused by the lifecycle guard (see 4a.6), so the maintenance pass ends by handing the user the exact command to run in a separate Terminal, plus what to check afterwards. Verify the *replacement*: `hermes gateway status` and `ps aux | grep hermes.*gateway | grep -v grep` — an unchanged pid means the restart did not take. Anything the old gateway spawned as a child dies in that restart (see 4c.6).
 
 ### 3. Auditing sessions straight from state.db
 
@@ -109,9 +105,9 @@ When multiple cron jobs fail, especially on the same directory:
 
 1. **Check the shared resource** — all failing jobs likely point to the same file/directory. The root cause is almost always there.
 2. **Get the actual error text** — the cron system shows `last_status: error` but not the error text. The real errors live in the logs:
-   - `grep -i <job_id> ~/.hermes/logs/errors.log | tail -30` — shows tool errors, blocked commands, and crashes
-   - `grep -i <job_id> ~/.hermes/logs/agent.log | tail -40` — shows API calls, timeouts, and termination reasons
-   - `sqlite3 ~/.hermes/cron/executions.db ".schema executions"` then `SELECT id, job_id, status, error, delivery_outcome, created_at FROM executions WHERE job_id='<job_id>' ORDER BY created_at DESC LIMIT 5` — structured error data from cron DB. `status=completed` with empty error is NOT delivery: a deliver-targeted run with `delivery_outcome != delivered` produced its output into the void and looks green in `last_status` — check the channel path too.
+   - `grep -i <job_id> /Users/zacharyporter/.hermes/logs/errors.log | tail -30` — shows tool errors, blocked commands, and crashes
+   - `grep -i <job_id> /Users/zacharyporter/.hermes/logs/agent.log | tail -40` — shows API calls, timeouts, and termination reasons
+   - `sqlite3 /Users/zacharyporter/.hermes/cron/executions.db ".schema executions"` then `SELECT id, job_id, status, error, delivery_outcome, created_at FROM executions WHERE job_id='<job_id>' ORDER BY created_at DESC LIMIT 5` — structured error data from cron DB. `status=completed` with empty error is NOT delivery: a deliver-targeted run with `delivery_outcome != delivered` produced its output into the void and looks green in `last_status` — check the channel path too.
 3. **Common root causes:**
    - Missing directory or file path mismatch
    - Python dependency/module not installed
@@ -183,6 +179,19 @@ Symptom: pid alive, `gateway_state.json` frozen, control socket answers incomple
 4. **Reproduce in an isolated profile, not on the live gateway.** Create `~/.hermes/profiles/<name>` with `gateway.standalone: true` in config.yaml, symlink `skills/ plugins/ memories/ tools/ scripts/` to the real ones, and write a `.env` with the `TELEGRAM_BOT_TOKEN=` line removed (otherwise a second poller fights the live bot). `hermes -p <name> -z '<message>'` runs the turn in its own process; `hermes -z` against the real home refuses with exit 75 (`The host gateway already serves profile 'default'`) because one gateway per host serves every profile. Delete the scratch profile afterwards so the multiplexer never binds it.
 5. **One bad message becomes a crash loop via durable admission.** `session_admissions.status='unknown'` (the gateway died mid-turn) is re-dispatched on the next boot, so the poison turn re-freezes every fresh gateway. Quarantine it: `sqlite3 file:$HOME/.hermes/state.db "PRAGMA busy_timeout=8000; UPDATE session_admissions SET status='terminal', outcome='abandoned_poison_turn' WHERE seq=<n> AND status='unknown'"` (WAL allows the write while the gateway runs).
 6. **The fix only lands after a gateway restart** — a plugin module is imported once at startup, so an edited `matcher.py` keeps its old constant in the live process. `hermes gateway restart` must be run from a shell outside the gateway.
+   - **Report the split instead of a bare "pending".** What you can prove now is that the new code behaves correctly when imported fresh (evidence: the import/probe output); what is still stale is the live tool, which keeps the pre-edit module until the restart. Say both in one message, name the single command that discharges the second half, and never call the live tool fixed on the strength of an import test.
+   - **A restart also kills every process the gateway spawned.** Services started as gateway children — `terminal(background=true)` servers, embed/proxy daemons on loopback ports — go down with it. A `no_agent` cron watchdog on a 5–10 min tick is what revives them, so quote the worst-case downtime as one tick (and the lexical/fallback path that covers it) rather than claiming the service survives the restart. Creating that watchdog is part of the maintenance pass, not a follow-up.
+
+### 4d. A tool that fails at *exactly* the configured timeout is a slow auxiliary endpoint, not a broken tool
+
+Symptom: `vision_analyze` (or any auxiliary-lane tool) fails repeatedly, each attempt burning close to the same wall-clock duration (80–120 s against a 120 s cap) — the image is fine, the endpoint is too slow.
+
+1. **Read the auxiliary config, not the main model config.** `hermes config get auxiliary.vision` (and `auxiliary.compression`, etc.) — the lane can be pinned to a local/custom endpoint while the main model is fine. Providers and keys live in `~/.hermes/auth.json`, not config.yaml.
+2. **Time candidates on the same payload before switching.** Run one small scripted request per provider against the same image/input and print elapsed seconds; a 2.8 s provider versus 80 s+ on the pinned one is the whole diagnosis.
+3. **Switch with `hermes config set`, never by editing config.yaml**, then `hermes config get` to confirm and re-run the tool end-to-end.
+4. **Report the measured numbers** (old vs new latency) — "fixed" without a timing delta is a guess.
+
+Do not record "vision is broken"; the lane is configurable and the fix is one provider swap.
 
 ## Pitfalls
 

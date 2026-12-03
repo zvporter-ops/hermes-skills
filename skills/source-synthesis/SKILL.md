@@ -27,10 +27,25 @@ to deep tactical breakdown:
 
 - **Each framework** gets: what it is, how it works, example, when to use, when NOT to use, risk
 - **Each archetype/hunter/style** gets: strengths, weaknesses, how it developed, signature tactics
-- **Each stage** gets: current form, target form, what heals it, who's stuck here, developmental mapping
+- **Each stage** gets: healed form, shadow form, what heals it, who's stuck here, developmental mapping
 - **Each tactic** gets: mechanism, concrete example, decision criteria, ethical test
 
 The ghostwriter should be able to write each chapter from the outline alone.
+
+## Acquiring the Source Text (before any synthesis)
+
+Synthesis is only as good as the text underneath it. When a source is a book the user does not
+own, work the acquisition ladder before writing a word of the outline: Internet Archive (browse
+session vs print-disabled-only — a search hit is not access), the user's library ebook via
+Libby/OverDrive, purchase or the user's own scan, and only then a Google Books snippet harvest.
+Full mechanics, the lending-config fields to check, the reader text-channel extraction pattern,
+and the labeling rules for a partial read are in
+`references/book-text-acquisition.md`.
+
+**Rule:** the sourcing note must name what was attempted and the specific reason it failed, what
+the document is actually built from (primary vs secondary, graded), the confidence ceiling of that
+layer, and the concrete step that would upgrade it to a full read. A document that reads as
+authoritative while resting on snippets or reviews is the failure this rule exists to prevent.
 
 ## Scope Filtering (BEFORE synthesis)
 
@@ -55,7 +70,7 @@ into a fixed taxonomy unless the user explicitly says the count is final.
 
 ## Dual-Outline Pattern
 
-When the user asks for outline work on a knowledge-base book (especially method or domain
+When the user asks for outline work on a knowledge-base book (especially Shadow Hunter
 material), produce TWO outlines:
 
 1. **Comprehensive textbook** — includes everything. Systematic, rigorous, framework-deep.
@@ -75,7 +90,7 @@ The conversion outline is a lead generator; the comprehensive outline is a refer
 1. Search for existing outlines, plans, or structural documents:
    ```bash
    find <base_path> -name "*outline*" -o -name "*plan*" -o -name "*book*" | grep -v node_modules
-   find <base_path> -iname "*transcript*" -type f
+   find <base_path> -iname "*shadow*" -type f
    ```
 2. Read each candidate file. Confirm it targets the right project — the user's
    first project name may be internal code; verify against context clues.
@@ -91,7 +106,7 @@ start from scratch" — partial inventory produces partial outlines.
 
 1. Inventory across ALL vault layers:
    - `raw/transcripts/` — raw call transcripts
-   - `raw/transcripts/` or group-specific subdirectories — briefs, analyses
+   - `raw/shadow-hunting/` or group-specific subdirectories — briefs, analyses
    - `wiki/concepts/` — structured wiki pages
    - `wiki/notes/`, `wiki/entities/` — supporting content
    - Any group-specific raw paths (use `SCHEMA.md` or persona configs to locate)
@@ -131,8 +146,12 @@ For each source, extract:
    the material warrants it. Re-number chapters after exclusions.
 3. **Every chapter/section must be evidence-mapped** — note which source documents
    support each section. Quote sources by filename.
-4. Include a "Source Materials Reviewed" section at the top listing every document
-   used, with paths.
+4. Include a **sourcing note** at the top listing every document used, with paths, and grading
+   each source: **primary** (read from disk or page-level, with page/line references) or
+   **secondary** (public material only — author articles, decks, interviews, reviews). Name every
+   source that could not be obtained, why, and the concrete upgrade path (scan the user's own
+   copy, buy the ebook, enrol in an access programme). A note implying access the run did not
+   have is worse than no note — the next session builds on it and repeats the same dead end.
 5. Structure should have clear moves/phases (e.g., Feel → Reveal → Demonstrate → Plant the Flag).
 6. Total material volume should be stated transparently.
 7. **Detail expansion:** If user wants extreme detail, parallel-patch each major chapter
@@ -150,6 +169,12 @@ Present questions organized by category:
 Questions should be specific and decision-ready, not vague. Include 4-7 high-leverage
 questions, not a laundry list.
 
+## Files
+
+- `references/book-text-acquisition.md` — how to obtain full text of a book the user doesn't own:
+  Internet Archive lending-config checks, browse-session text extraction, Libby/OverDrive, purchase,
+  and the Google Books snippet-harvest fallback with its labeling rules.
+
 ## Pitfalls
 
 - **Don't start from scratch without checking**: Always search for existing outlines
@@ -165,6 +190,14 @@ questions, not a laundry list.
   characters, transcripts). The user values transparency about scope.
 - **Map evidence to every claim**: The outline is not a creative exercise — it's
   evidence-based. Every section should cite which source(s) support it.
+- **Never call a source "read" without the access check**: a library item that advertises lending
+  can still have zero borrowable copies (print-disabled collections), and a detail page is not
+  text. Confirm the item's access fields first; if it can't be obtained, say so in the sourcing
+  note rather than paraphrasing reviews as if they were the book.
+- **Cross-check a derived process against the source's canonical sequence**: when the outline
+  proposes stages, line them up one-to-one against the framework's own sequence. The stage with no
+  artifact behind it is the finding — that gap is where the process silently fails, and it is
+  worth more than the stages that already match.
 - **Don't assume fixed counts for archetypes/styles/types**: When the user corrects a
   numbered list (e.g., "more than 7 kinds"), reflect open-ended categorization. The
   "N items" are just encountered so far; the system may have infinite variants.

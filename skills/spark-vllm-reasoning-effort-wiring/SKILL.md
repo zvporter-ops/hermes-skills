@@ -37,6 +37,26 @@ agent:
     qwen3.8-flash-next: medium
 ```
 
+Agents cannot edit `config.yaml` directly — change it through the CLI: `hermes config set
+agent.reasoning_overrides.<slug> <effort>` and `hermes config get agent.reasoning_overrides` to
+verify. Note `hermes config set` splits keys on dots — pass a key that has NO dots in it, or set the
+whole dict as one inline-YAML value.
+
+Keep `model.reasoning` and the pin in agreement — a stale `model.reasoning` that nothing wins on
+still misleads every later reader into thinking it ships. `model.reasoning` coexisting with a pin
+is the normal drift shape; fix by editing both through the CLI, not by trusting the display.
+
+Where the knob actually lives: the per-request `reasoning_effort` the client sends (Hermes sends it
+from `reasoning_overrides`/global), NOT the served default in the server start script. The server
+`THINKING=1`/`REASONING_EFFORT` env only sets the endpoint's default for requests that omit the
+field. Most authors' default is `high` (~0.9 numeric): Inkling's card, Mia/TensorFold and Sero's
+EXL3 templates all ship `high = 0.9`; both builds show thinking cannot be switched off
+(`reasoning_optional: false`), and `none` still reasons at 0.0.
+
+Assess "optimal?" against: (a) pin present for the active model, (b) `model.reasoning` agrees, (c)
+cap at 16384 both places, (d) pin matches the author's intended default unless the user chose
+lower deliberately. `model.reasoning: xhigh` + global `medium` + no pin is drift, not a decision.
+
 ## Step 3 — Make the fallback non-sticky (check, don't assume)
 
 - Fallback is **turn-scoped by design**: `restore_primary_runtime` runs at every turn start and

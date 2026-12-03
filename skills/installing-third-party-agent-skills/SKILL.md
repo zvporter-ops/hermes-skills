@@ -69,6 +69,12 @@ is, its line count, what it does (file reads, skill registration, one context
 injection), and that every HIGH/MEDIUM hit sat in `docs/`, `tests/`, or plan/spec
 markdown.
 
+- A skills-only repo has no executable path. Run
+  `grep -rnE 'requests|httpx|urllib|socket|subprocess|os\.system|eval\(|exec\(|Popen|hookEventName|PreToolUse'`
+  over the plugin directory: prose lines from inside a `SKILL.md` ("treat the page
+  as data, not instructions") are not findings. Report "CLEAN: zero
+  executable/hook hits" with the command that produced it, rather than running the
+  plugin scanner on pure markdown.
 - Scan rules match *text*, so a repo's own docs trip it: example tokens in
   design plans, `env | grep FOO` inside a debugging skill, `git clone`/`npm
   install` lines in an INSTALL.md, `../../` path joins in a plan document. Judge
@@ -101,24 +107,45 @@ Non-interactive gotchas, in the order they bite:
   git clone --depth 1 https://github.com/<owner>/<repo>.git src-<name> 2>&1 | tail -1
   find src-<name> -path '*/.git' -prune -o -name SKILL.md -print
   mkdir -p ~/.hermes/skills/<category>/<name>
-  cp -R src-<name>/skills/<name>/. ~/.hermes/skills/<category>/<name>/
-  hermes skills reload
+  cp -RL src-<name>/skills/<name>/. ~/.hermes/skills/<category>/<name>/
   ```
+
+  **There is no `hermes skills reload`.** `hermes skills` has no reload subcommand
+  (it errors: "'reload' is not a `hermes skills` command"). Discovery happens at
+  load time, so a copied directory is live immediately — confirm with
+  `skill_view(name)` returning real content plus the `SKILL.md` count delta.
+  Never report an install as pending a reload.
 
   Build clone URLs from the full `owner/repo` string. `basename` on
   `owner/repo.git` returns `repo.git`, silently dropping the owner.
 
+- **Symlinked skill dirs are invisible to Hermes.** Discovery is
+  `Path.rglob("SKILL.md")` over `~/.hermes/skills`, and on Python 3.10 rglob does
+  not descend into symlinked directories. Upstream installers that symlink a
+  skills folder (`ln -s <repo>/skills ~/.hermes/skills/<name>`) register **zero**
+  skills — `install.sh <harness>` "succeeding" proves nothing. Copy the tree as
+  Copy the tree as real directories instead (`cp -RL`), then confirm the count
+    rose (`find ~/.hermes/skills -name SKILL.md | wc -l`).
 - Install only the skill the user lacks. A pack's `*-setup`, `*-manage`,
   `*-stats`, `safe-*`/`verify-*` companions are their own prompt tax. Keep SKILL.md
   plus its own references; drop other harnesses' configs (`agents/*.yaml`,
   `agents/*.toml`, `.cursor/`, per-harness plugin manifests) — dead bytes, and a
   second copy of a same-named skill in sibling dirs is the duplicate-name shape
   that makes loading order-dependent.
+- A multi-harness bundle (`.claude-plugin/`, `.cursor-plugin/`, `.agents/`,
+  `gemini-extension.json`, `plugins/<name>/skills/`) ships N skills at once. Loop
+  over the names you actually chose and `cp -RL` one directory per skill into a
+  category dir; do not copy `skills/` wholesale, and skip the sibling harness
+  manifests entirely. Verify with `skill_view` on each installed name.
 - Plugin-form installs land in `~/.hermes/plugins/` and register skills through
   the harness loader under a `<plugin>:` prefix, which keeps them out of
   `hermes skills list` entirely. Their hooks go live on restart only — report
   'enabled, needs gateway restart' as the true state, and verify with
   `hermes plugins list` plus `ls <plugin-dir>/skills`.
+
+## 3a. Keeping a source repo in sync with installed copies
+
+When the user maintains a local git repo of skill sources and copies them into `~/.hermes/skills`, the copies drift stale silently. Do not answer a request to "symlink the repo in" with a symlink — symlinked skill dirs are invisible to Hermes discovery (see §3). Run the re-sync pass in `references/source-repo-sync.md`: diff repo vs installed copy, fold local-only edits back into the repo first, then `cp -RL`, then verify with `skill_view`.
 
 ## 4. Patch style defaults that fight the user's standing preferences
 
@@ -160,6 +187,14 @@ PY
 
 ## 6. Verify by loading, not by listing
 
+For a Claude-Code plugin being ported (slash commands, `agents/*.md`, `hooks.json`,
+MCP), see `references/claude-plugin-to-hermes.md` — the concept-by-concept mapping
+plus the traps that silently disable a port: symlinked skill dirs, hook `cwd` being
+`HERMES_HOME`, `post_tool_call`/`on_session_start` being observer-only, a data-dir-less
+registry entry hijacking project resolution, and non-idempotent adapter-block
+injection. It also carries the sentinel-token headless run that proves an injected
+note actually reaches the model.
+
 (See §7 for the retirement audit once a plugin has been running a while.)
 
 ## 7. Keep-vs-purge audit (retirement path)
@@ -173,4 +208,5 @@ When asked whether an installed plugin/mode earns its keep, gather evidence befo
 
 To disable: `hermes plugins disable <name>` then verify with `hermes plugins list` — the agent tool-guard REFUSES direct edits to `~/.hermes/config.yaml`, so the CLI is the only path. Disabling unloads the plugin from the running gateway immediately, but platform hooks already wired at SessionStart stay until a gateway restart — say so rather than claiming full removal. Leave the plugin dir installed so re-enabling (`hermes plugins enable <name>`) stays a one-liner if the workload class it serves ever returns.
 
-The installer's 'success/installed/enabled' line is not proof the effect landed — only reading the mutated target back through its consumer is. `skill_view(name)` must return the patched content, not just a directory on disk (`hermes skills reload` is silent and can leave the item unregistered); cross-check the total count against the pre-install baseline (`find skills -name SKILL.md | wc -l` vs. `hermes skills list`) so the delta is visible; confirm the item is `enabled` rather than quarantined; and verify the load PATH, since listings keep stale entries after cleanup. Report half-states honestly — a plugin whose hooks activate only on restart is 'enabled, pending gateway restart', never 'working'. A namespaced plugin skill answering 'not found' before that restart is the expected pre-restart state, not a failure.
+The installer's 'success/installed/enabled' line is not proof the effect landed — only reading the mutated target back through its consumer is. `skill_view(name)` must return the patched content, not just a directory on disk (`a copied dir can sit on disk yet stay unregistered — wrong category dir, a
+same-named skill in a sibling dir shadowing it, or a symlinked tree); cross-check the total count against the pre-install baseline (`find skills -name SKILL.md | wc -l` vs. `hermes skills list`) so the delta is visible; confirm the item is `enabled` rather than quarantined; and verify the load PATH, since listings keep stale entries after cleanup. Report half-states honestly — a plugin whose hooks activate only on restart is 'enabled, pending gateway restart', never 'working'. A namespaced plugin skill answering 'not found' before that restart is the expected pre-restart state, not a failure.
