@@ -1,15 +1,15 @@
 ---
 name: spark-model-operations
-description: Debug, verify, and troubleshoot model downloads and benchmark runs on the Spark server (100.106.18.71).
+description: Debug, verify, and troubleshoot model downloads and benchmark runs on the Spark server ($SPARK_HOST).
 ---
 
 # Remote Model Operations on Spark
 
-Debug, verify, and troubleshoot model downloads and benchmark runs on the Spark server (100.106.18.71).
+Debug, verify, and troubleshoot model downloads and benchmark runs on the Spark server ($SPARK_HOST).
 
 ## Environment
 
-- **Host:** Spark (100.106.18.71), user `thefox`
+- **Host:** Spark ($SPARK_HOST), user `$SPARK_USER`
 - **Primary brain (Oct 2026+):** TensorFold recipe repo cloned at `~/tensorfold-trial`; container `qwen38-flash-next-tf`, port 8888, model id `qwen3.8-flash-next`. The recipe pins one TensorFold engine version; newer engine ports can land on a NON-main branch (check `git branch -r` before concluding "no update").
 - **Legacy vLLM (superseded):** container `vllm-spark` on port 8000 (`vllm/vllm-openai:cu130-nightly`, Qwen3.6-35B-A3B-FP8); bake `vllm-spark-tf515:latest` (Hermes/Mellum experiments).
 - **HF cache:** bind-mounted `/home/thefox/.cache/huggingface` → `/root/.cache/huggingface` inside container
@@ -69,8 +69,8 @@ Full checklist + probe JSON bodies: `references/engine-swap-and-health-probes.md
 ## Checking Active Processes
 
 ```bash
-ssh thefox@100.106.18.71 "ps aux | grep -i 'model_bench\|benchmark' | grep -v grep"
-ssh thefox@100.106.18.71 "docker ps --filter 'status=running' --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'"
+ssh $SPARK_USER@$SPARK_HOST "ps aux | grep -i 'model_bench\|benchmark' | grep -v grep"
+ssh $SPARK_USER@$SPARK_HOST "docker ps --filter 'status=running' --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'"
 ```
 
 ## Checking Download Status
@@ -88,16 +88,16 @@ A download log can say "DOWNLOADED" and report a size, but the cache may be empt
 
 ```bash
 # 1. Check log for completion marker
-ssh thefox@100.106.18.71 "grep 'DOWNLOADED' /home/thefox/qwen3next_fp8_download.log"
+ssh $SPARK_USER@$SPARK_HOST "grep 'DOWNLOADED' /home/thefox/qwen3next_fp8_download.log"
 
 # 2. Verify blobs exist INSIDE docker (cache is bind-mounted into container)
-ssh thefox@100.106.18.71 "docker exec vllm-spark find /root/.cache/huggingface/hub/models--Qwen--Qwen3-Next-80B-A3B-Instruct-FP8 -type f | wc -l"
+ssh $SPARK_USER@$SPARK_HOST "docker exec vllm-spark find /root/.cache/huggingface/hub/models--Qwen--Qwen3-Next-80B-A3B-Instruct-FP8 -type f | wc -l"
 
 # 3. Check size
-ssh thefox@100.106.18.71 "docker exec vllm-spark du -sh /root/.cache/huggingface/hub/models--Qwen--Qwen3-Next-80B-A3B-Instruct-FP8/"
+ssh $SPARK_USER@$SPARK_HOST "docker exec vllm-spark du -sh /root/.cache/huggingface/hub/models--Qwen--Qwen3-Next-80B-A3B-Instruct-FP8/"
 
 # 4. Also check on HOST (some downloads may have written to host cache directly)
-ssh thefox@100.106.18.71 "ls -la /home/thefox/.cache/huggingface/hub/models--*/ 2>/dev/null"
+ssh $SPARK_USER@$SPARK_HOST "ls -la /home/thefox/.cache/huggingface/hub/models--*/ 2>/dev/null"
 ```
 
 ## Common Failure Patterns
@@ -148,8 +148,8 @@ When reporting download status, always include:
 3. Cache size (`du -sh`)
 4. Docker container status (`docker ps`)
 5. Disk space on host (`df -h /`)
-6. For Qwen3-Next: `curl -H "Authorization: Bearer ..." http://100.106.18.71:8002/v1/models | grep -q 'Qwen/Qwen3-Next-80B-A3B-Instruct-FP8'` (confirms model is loaded and API is responsive)
-7. For health check: `curl -H "Authorization: Bearer ..." http://100.106.18.71:8002/v1/chat/completions -d '{"model":"Qwen/Qwen3-Next-80B-A3B-Instruct-FP8","messages":[{"role":"user","content":"BRAIN_OK"}],"max_tokens":8,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}' | grep -q 'BRAIN_OK'` (confirms inference works)
+6. For Qwen3-Next: `curl -H "Authorization: Bearer ..." http://$SPARK_HOST:8002/v1/models | grep -q 'Qwen/Qwen3-Next-80B-A3B-Instruct-FP8'` (confirms model is loaded and API is responsive)
+7. For health check: `curl -H "Authorization: Bearer ..." http://$SPARK_HOST:8002/v1/chat/completions -d '{"model":"Qwen/Qwen3-Next-80B-A3B-Instruct-FP8","messages":[{"role":"user","content":"BRAIN_OK"}],"max_tokens":8,"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}' | grep -q 'BRAIN_OK'` (confirms inference works)
 
 ## Docker Cache Visibility Gotcha
 

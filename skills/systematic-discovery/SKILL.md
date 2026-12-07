@@ -100,11 +100,11 @@ Ask the user for the filename or the session it was last in — do NOT continue 
 
 "Our library" means these, in this order — `Vault_01` is *not* the book library:
 
-- `/Users/zacharyporter/Documents/TWR/` — personal library: `Books/` (19 PDFs + extractions), `The Library/The Bookshelves/{🍒,💪,💵}`, `G/` (esoteric/Gurdjieff shelf: Ouspensky's *In Search of the Miraculous*), `NLP/`
-- `/Users/zacharyporter/Documents/Books/` — ~18 PDFs (Evola, Castaneda, Bruno, New Thought, Lisec)
-- `/Users/zacharyporter/Documents/volq/Books/` — ~300 finance/quant PDFs
-- `/Users/zacharyporter/Documents/AA/` — 46 PDFs (curriculum)
-- `/Users/zacharyporter/Documents/AI_Dev/Vault_01/OSHO/books/` — 311 Osho book PDFs + markdown in `OSHO/books_md/`, indexed in `OSHO/osho_discourses.db` (FTS5 `book_fts`)
+- `~/Documents/TWR/` — personal library: `Books/` (19 PDFs + extractions), `The Library/The Bookshelves/{🍒,💪,💵}`, `G/` (esoteric/Gurdjieff shelf: Ouspensky's *In Search of the Miraculous*), `NLP/`
+- `~/Documents/Books/` — ~18 PDFs (Evola, Castaneda, Bruno, New Thought, Lisec)
+- `~/Documents/volq/Books/` — ~300 finance/quant PDFs
+- `~/Documents/AA/` — 46 PDFs (curriculum)
+- `~/Documents/AI_Dev/Vault_01/OSHO/books/` — 311 Osho book PDFs + markdown in `OSHO/books_md/`, indexed in `OSHO/osho_discourses.db` (FTS5 `book_fts`)
 - `~/.hermes/attachments/`, `~/.hermes/cache/{web,documents,videos,audio}/`
 
 When the user says "in our library" and a vault-only search came back empty, the miss is scope, not content.

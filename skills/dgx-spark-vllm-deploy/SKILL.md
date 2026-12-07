@@ -17,7 +17,7 @@ Deploy vLLM on NVIDIA DGX Spark (GB10, 128GB unified memory) as an OpenAI-compat
 User says "set up spark", "spark vllm", "deploy dgx", or "spark inference".
 
 ## Prerequisites
-- DGX Spark reachable at LAN IP (e.g., `100.106.18.71`)
+- DGX Spark reachable at LAN IP (e.g., `$SPARK_HOST`)
 - SSH configured: `ssh spark` → user@IP
 - Docker installed on Spark
 - NVIDIA container toolkit installed

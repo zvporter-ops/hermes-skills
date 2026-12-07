@@ -105,9 +105,9 @@ When multiple cron jobs fail, especially on the same directory:
 
 1. **Check the shared resource** — all failing jobs likely point to the same file/directory. The root cause is almost always there.
 2. **Get the actual error text** — the cron system shows `last_status: error` but not the error text. The real errors live in the logs:
-   - `grep -i <job_id> /Users/zacharyporter/.hermes/logs/errors.log | tail -30` — shows tool errors, blocked commands, and crashes
-   - `grep -i <job_id> /Users/zacharyporter/.hermes/logs/agent.log | tail -40` — shows API calls, timeouts, and termination reasons
-   - `sqlite3 /Users/zacharyporter/.hermes/cron/executions.db ".schema executions"` then `SELECT id, job_id, status, error, delivery_outcome, created_at FROM executions WHERE job_id='<job_id>' ORDER BY created_at DESC LIMIT 5` — structured error data from cron DB. `status=completed` with empty error is NOT delivery: a deliver-targeted run with `delivery_outcome != delivered` produced its output into the void and looks green in `last_status` — check the channel path too.
+   - `grep -i <job_id> ~/.hermes/logs/errors.log | tail -30` — shows tool errors, blocked commands, and crashes
+   - `grep -i <job_id> ~/.hermes/logs/agent.log | tail -40` — shows API calls, timeouts, and termination reasons
+   - `sqlite3 ~/.hermes/cron/executions.db ".schema executions"` then `SELECT id, job_id, status, error, delivery_outcome, created_at FROM executions WHERE job_id='<job_id>' ORDER BY created_at DESC LIMIT 5` — structured error data from cron DB. `status=completed` with empty error is NOT delivery: a deliver-targeted run with `delivery_outcome != delivered` produced its output into the void and looks green in `last_status` — check the channel path too.
 3. **Common root causes:**
    - Missing directory or file path mismatch
    - Python dependency/module not installed

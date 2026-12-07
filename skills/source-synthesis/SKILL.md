@@ -70,8 +70,8 @@ into a fixed taxonomy unless the user explicitly says the count is final.
 
 ## Dual-Outline Pattern
 
-When the user asks for outline work on a knowledge-base book (especially Shadow Hunter
-material), produce TWO outlines:
+When the user asks for outline work on a knowledge-base book (e.g. a methodology brand
+corpus), produce TWO outlines:
 
 1. **Comprehensive textbook** — includes everything. Systematic, rigorous, framework-deep.
    The practitioner's field manual. Organized by learning progression.

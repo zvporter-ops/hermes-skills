@@ -12,8 +12,8 @@ description: Triage, serve, and bench open models on DGX Spark.
 - Someone asks whether model A is "comparable to" model B, or which of two candidates should drive the agent loop versus be called for subtasks — start at "Comparability and role assignment".
 
 ## Hardware / endpoint
-- Host: `thefox@100.106.18.71`
-- Default primary API: `http://100.106.18.71:8002/v1`
+- Host: `thefox@$SPARK_HOST`
+- Default primary API: `http://$SPARK_HOST:8002/v1`
 - Alt ports when testing other models: 8001+
 - API key file on Spark: `~/.config/vllm/api_key` (export locally as needed)
 - One model at a time on GB10 — stop other `vllm*` containers before serve
@@ -55,7 +55,7 @@ Depth: `references/model-comparability-and-role-assignment.md`.
   `pip install https://github.com/huggingface/transformers/archive/refs/heads/main.zip`
 
 ## Ops script
-`/Users/zacharyporter/Desktop/spark_model_ops.sh` (copy `~/.hermes/scripts/spark_model_ops.sh`)
+`~/Desktop/spark_model_ops.sh` (copy `~/.hermes/scripts/spark_model_ops.sh`)
 
 ```bash
 ./spark_model_ops.sh status
@@ -106,7 +106,7 @@ Cold start ~10–12 min (76G FP8 load + compile + CUDA graphs).
 ```
 
 ## Bench tool
-`/Users/zacharyporter/Desktop/model_bench.py` (+ v2 suite run)
+`~/Desktop/model_bench.py` (+ v2 suite run)
 - Non-stream default; fallback `content` → `reasoning` for Qwen3 empty content
 - Auto-saves JSON under Desktop/bench_results/
 - Suite compare: `~/Desktop/bench_results/COMPARE_20260728_suite.md`
