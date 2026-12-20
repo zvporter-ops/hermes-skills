@@ -1,8 +1,8 @@
 # hermes-skills
 
-A curated set of 39 skills for [Hermes Agent](https://github.com/NousResearch/hermes-agent) — the procedural
-knowledge that makes an agent behave predictably on long, messy, real work. Markdown only, no code to run,
-portable to any agent that reads a skill file.
+A curated set of 40 skills for [Hermes Agent](https://github.com/NousResearch/hermes-agent) — the procedural
+knowledge that makes an agent behave predictably on long, messy, real work. Mostly Markdown, plus a few
+zero-dependency Python helper scripts, portable to any agent that reads a skill file.
 
 Each skill is a directory with a `SKILL.md` (frontmatter + procedure) and optional `references/`, `scripts/`,
 or `templates/`.
@@ -20,6 +20,7 @@ or `templates/`.
 | **Repo hygiene** | `repo-hygiene-agents-md`, `agent-engineering` |
 | **Knowledge bases** | `wiki-auto-ingest`, `wiki-maintenance-tools`, `vault-source-automation`, `karpathy-llm-wiki`, `knowledge-to-book`, `source-synthesis` |
 | **Agent scaffolding** | `pre-build-discipline`, `pi-agent-harness`, `master-task-list`, `task-auto-add`, `memory-ruleset`, `work-pack-planner` |
+| **OSINT / investigations** | `osint-investigation` |
 
 ## The ones worth reading first
 
